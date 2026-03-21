@@ -1,1 +1,149 @@
-<\!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>座禅・瞑想シミュレーターゲーム</title><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Noto Sans JP',sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem}h1{font-size:2.5rem;margin-bottom:.5rem}.sub{color:#94a3b8;margin-bottom:2rem}.badge{display:inline-block;padding:.4rem 1rem;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.3);border-radius:999px;color:#38bdf8;font-size:.85rem;margin-bottom:1.5rem}.desc{max-width:400px;color:#94a3b8;line-height:1.8}.wip{margin-top:2rem;padding:1rem 2rem;background:rgba(255,255,255,.05);border-radius:8px;font-size:.85rem;color:#64748b}</style></head><body><div style="font-size:4rem;margin-bottom:1rem">🚧</div><h1>🧘 座禅シミュ 座禅・瞑想シミュレーターゲーム</h1><p class="sub">zazen-simulator</p><div class="badge">開発中</div><p class="desc">このアプリは現在開発中です。もうすぐ遊べるようになります！</p><div class="wip">🛠 Under Construction — Coming Soon</div></body></html>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>座禅シミュレーター</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Hiragino Kaku Gothic ProN',sans-serif;background:#0a0a0a;color:#d4c5a9;min-height:100vh;overflow:hidden}
+#app{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;position:relative}
+canvas#bg{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0}
+.content{position:relative;z-index:1;text-align:center;padding:1rem}
+h1{font-size:1.8rem;letter-spacing:.3em;margin-bottom:.5rem;color:#c9b88c}
+.subtitle{font-size:.85rem;color:#7a6f5a;margin-bottom:2rem;letter-spacing:.2em}
+.timer-display{font-size:4.5rem;font-weight:200;letter-spacing:.15em;margin:1rem 0;color:#e8dcc8;text-shadow:0 0 40px rgba(201,184,140,.3)}
+.breath-guide{width:120px;height:120px;border-radius:50%;border:2px solid rgba(201,184,140,.3);margin:1.5rem auto;display:flex;align-items:center;justify-content:center;font-size:.85rem;color:#9a8b6f;transition:transform 4s ease-in-out,border-color 4s}
+.breath-guide.inhale{transform:scale(1.5);border-color:rgba(201,184,140,.7)}
+.breath-guide.exhale{transform:scale(1);border-color:rgba(201,184,140,.2)}
+.controls{display:flex;gap:.8rem;margin:1.5rem 0;flex-wrap:wrap;justify-content:center}
+.btn{padding:.6rem 1.5rem;border:1px solid rgba(201,184,140,.3);background:rgba(201,184,140,.08);color:#c9b88c;border-radius:4px;cursor:pointer;font-size:.85rem;letter-spacing:.1em;transition:all .3s}
+.btn:hover{background:rgba(201,184,140,.18);border-color:rgba(201,184,140,.5)}
+.btn.active{background:rgba(201,184,140,.2);border-color:#c9b88c}
+.time-presets{display:flex;gap:.5rem;margin-bottom:1rem;justify-content:center}
+.time-presets .btn{padding:.4rem 1rem;font-size:.8rem}
+.quote{max-width:400px;margin:1.5rem auto;font-size:.9rem;line-height:1.8;color:#8a7d65;font-style:italic;min-height:3.5rem}
+.stats{display:flex;gap:2rem;margin-top:1.5rem;font-size:.75rem;color:#6a5f4a}
+.stats div{text-align:center}
+.stats span{display:block;font-size:1.2rem;color:#a89970;margin-bottom:.2rem}
+.sound-controls{display:flex;gap:.5rem;margin:1rem 0;justify-content:center}
+.sound-btn{width:36px;height:36px;border-radius:50%;border:1px solid rgba(201,184,140,.25);background:rgba(201,184,140,.05);color:#9a8b6f;cursor:pointer;font-size:.9rem;transition:all .3s;display:flex;align-items:center;justify-content:center}
+.sound-btn.on{background:rgba(201,184,140,.2);border-color:#c9b88c;color:#c9b88c}
+.session-log{position:fixed;bottom:1rem;right:1rem;font-size:.7rem;color:#4a4535;text-align:right}
+@media(max-width:600px){.timer-display{font-size:3rem}h1{font-size:1.4rem}.stats{gap:1rem}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="app">
+<div class="content">
+<h1>座禅シミュレーター</h1>
+<p class="subtitle">心を静め、今に集中する</p>
+<div class="time-presets">
+<button class="btn" onclick="setTime(5)">5分</button>
+<button class="btn active" onclick="setTime(10)">10分</button>
+<button class="btn" onclick="setTime(15)">15分</button>
+<button class="btn" onclick="setTime(20)">20分</button>
+</div>
+<div class="timer-display" id="timer">10:00</div>
+<div class="breath-guide" id="breathGuide">吸う</div>
+<div class="sound-controls">
+<button class="sound-btn" id="sndBowl" onclick="toggleSound('bowl')" title="鐘">&#x1F514;</button>
+<button class="sound-btn" id="sndWind" onclick="toggleSound('wind')" title="風">&#x1F343;</button>
+<button class="sound-btn" id="sndStream" onclick="toggleSound('stream')" title="川">&#x1F30A;</button>
+</div>
+<div class="controls">
+<button class="btn" id="startBtn" onclick="toggleMeditation()">開始</button>
+<button class="btn" onclick="resetMeditation()">リセット</button>
+</div>
+<div class="quote" id="quote"></div>
+<div class="stats">
+<div><span id="totalSessions">0</span>総セッション</div>
+<div><span id="totalMinutes">0</span>総時間(分)</div>
+<div><span id="streak">0</span>連続日数</div>
+</div>
+</div>
+</div>
+<div class="session-log" id="sessionLog"></div>
+<script>
+const quotes=["一切唯心造","色即是空 空即是色","行雲流水","無心","今ここに在る、それだけで十分","呼吸は命の橋","静寂の中に真理がある","放下着 ― すべてを手放せ","山は山、水は水","不立文字 ― 言葉を超えた悟り"];
+let duration=600,remaining=600,running=false,interval=null,breathInterval=null;
+let audioCtx=null,activeNodes={};
+let stats=JSON.parse(localStorage.getItem('zazen_stats')||'{"sessions":0,"minutes":0,"streak":0,"lastDate":""}');
+updateStatsUI();
+showQuote();
+
+function getAudioCtx(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx}
+function setTime(m){if(running)return;duration=m*60;remaining=duration;updateTimerDisplay();document.querySelectorAll('.time-presets .btn').forEach(b=>b.classList.remove('active'));event.target.classList.add('active')}
+function updateTimerDisplay(){const m=Math.floor(remaining/60),s=remaining%60;document.getElementById('timer').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`}
+function toggleMeditation(){if(running){pauseMeditation()}else{startMeditation()}}
+function startMeditation(){
+  running=true;document.getElementById('startBtn').textContent='一時停止';
+  getAudioCtx().resume();
+  interval=setInterval(()=>{remaining--;updateTimerDisplay();if(remaining<=0){completeMeditation()}},1000);
+  startBreathing();
+}
+function pauseMeditation(){running=false;document.getElementById('startBtn').textContent='再開';clearInterval(interval);clearInterval(breathInterval)}
+function resetMeditation(){running=false;clearInterval(interval);clearInterval(breathInterval);remaining=duration;updateTimerDisplay();document.getElementById('startBtn').textContent='開始';document.getElementById('breathGuide').className='breath-guide';document.getElementById('breathGuide').textContent='吸う'}
+function completeMeditation(){
+  clearInterval(interval);clearInterval(breathInterval);running=false;
+  document.getElementById('startBtn').textContent='開始';
+  playBowl();
+  stats.sessions++;stats.minutes+=Math.round(duration/60);
+  const today=new Date().toDateString();
+  if(stats.lastDate){const last=new Date(stats.lastDate);const diff=Math.floor((new Date(today)-last)/(86400000));if(diff===1)stats.streak++;else if(diff>1)stats.streak=1}else{stats.streak=1}
+  stats.lastDate=today;localStorage.setItem('zazen_stats',JSON.stringify(stats));updateStatsUI();
+  remaining=duration;updateTimerDisplay();showQuote();
+}
+function startBreathing(){
+  const bg=document.getElementById('breathGuide');let inhale=true;
+  function cycle(){bg.className='breath-guide '+(inhale?'inhale':'exhale');bg.textContent=inhale?'吸う':'吐く';inhale=!inhale}
+  cycle();breathInterval=setInterval(cycle,4000);
+}
+function updateStatsUI(){document.getElementById('totalSessions').textContent=stats.sessions;document.getElementById('totalMinutes').textContent=stats.minutes;document.getElementById('streak').textContent=stats.streak}
+function showQuote(){document.getElementById('quote').textContent='「'+quotes[Math.floor(Math.random()*quotes.length)]+'」'}
+function toggleSound(type){
+  const ctx=getAudioCtx();ctx.resume();
+  if(activeNodes[type]){activeNodes[type].forEach(n=>{try{n.stop?n.stop():n.disconnect()}catch(e){}});delete activeNodes[type];document.getElementById('snd'+type.charAt(0).toUpperCase()+type.slice(1)).classList.remove('on');return}
+  document.getElementById('snd'+type.charAt(0).toUpperCase()+type.slice(1)).classList.add('on');
+  const nodes=[];
+  if(type==='bowl'){playBowl();return}
+  if(type==='wind'){
+    const buf=ctx.createBufferSource();const len=ctx.sampleRate*2;const buffer=ctx.createBuffer(1,len,ctx.sampleRate);const d=buffer.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*.15;
+    buf.buffer=buffer;buf.loop=true;const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=400;
+    const g=ctx.createGain();g.gain.value=.12;buf.connect(f);f.connect(g);g.connect(ctx.destination);buf.start();nodes.push(buf);
+    const lfo=ctx.createOscillator();lfo.frequency.value=.2;const lfoG=ctx.createGain();lfoG.gain.value=150;lfo.connect(lfoG);lfoG.connect(f.frequency);lfo.start();nodes.push(lfo);
+  }
+  if(type==='stream'){
+    const buf=ctx.createBufferSource();const len=ctx.sampleRate*2;const buffer=ctx.createBuffer(1,len,ctx.sampleRate);const d=buffer.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*.1;
+    buf.buffer=buffer;buf.loop=true;const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=800;f.Q.value=.5;
+    const g=ctx.createGain();g.gain.value=.1;buf.connect(f);f.connect(g);g.connect(ctx.destination);buf.start();nodes.push(buf);
+  }
+  activeNodes[type]=nodes;
+}
+function playBowl(){
+  const ctx=getAudioCtx();const o=ctx.createOscillator();const g=ctx.createGain();
+  o.type='sine';o.frequency.value=528;g.gain.setValueAtTime(.3,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+4);
+  o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+4);
+  const o2=ctx.createOscillator();const g2=ctx.createGain();o2.type='sine';o2.frequency.value=396;g2.gain.setValueAtTime(.15,ctx.currentTime);g2.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+3);
+  o2.connect(g2);g2.connect(ctx.destination);o2.start();o2.stop(ctx.currentTime+3);
+  document.getElementById('sndBowl').classList.add('on');setTimeout(()=>document.getElementById('sndBowl').classList.remove('on'),4000);
+}
+// Background particles
+const canvas=document.getElementById('bg'),ctx2=canvas.getContext('2d');
+let particles=[];
+function resizeCanvas(){canvas.width=window.innerWidth;canvas.height=window.innerHeight}
+resizeCanvas();window.addEventListener('resize',resizeCanvas);
+for(let i=0;i<50;i++)particles.push({x:Math.random()*canvas.width,y:Math.random()*canvas.height,r:Math.random()*2+.5,vx:(Math.random()-.5)*.2,vy:(Math.random()-.5)*.2,a:Math.random()*.3+.1});
+function drawBg(){
+  ctx2.fillStyle='rgba(10,10,10,.15)';ctx2.fillRect(0,0,canvas.width,canvas.height);
+  particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=canvas.width;if(p.x>canvas.width)p.x=0;if(p.y<0)p.y=canvas.height;if(p.y>canvas.height)p.y=0;
+    ctx2.beginPath();ctx2.arc(p.x,p.y,p.r,0,Math.PI*2);ctx2.fillStyle=`rgba(201,184,140,${p.a})`;ctx2.fill()});
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+</script>
+</body>
+</html>
