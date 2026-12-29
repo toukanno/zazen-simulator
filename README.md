@@ -19,3 +19,11 @@ open index.html
 
 - ブラウザだけで完結する座禅シミュレーターアプリ
 - データはlocalStorageに保存（該当する場合）
+
+## デモ
+
+https://toukanno.github.io/zazen-simulator/
+
+## ライセンス
+
+[MIT License](LICENSE)
